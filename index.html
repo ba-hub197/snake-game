@@ -17,10 +17,13 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      min-height: 100svh;
       font-family: 'Segoe UI', system-ui, sans-serif;
       color: #f0e8ff;
       overflow: hidden;
+      /* Prevent iOS bounce scroll */
+      overscroll-behavior: none;
+      touch-action: none;
     }
 
     /* Animated background grid */
@@ -42,10 +45,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
-      padding: 16px;
+      gap: 12px;
+      padding: 12px;
       width: 100%;
       max-width: 700px;
+      /* Fit everything on one screen */
+      height: 100svh;
+      max-height: 100svh;
+      overflow: hidden;
+      box-sizing: border-box;
     }
 
     /* Header */
@@ -104,7 +112,7 @@
       transform: scale(1.3);
     }
 
-    /* Canvas container */
+    /* Canvas container — always square, always fits on screen */
     .canvas-container {
       position: relative;
       border-radius: 16px;
@@ -114,8 +122,14 @@
         0 0 40px rgba(255, 61, 255, 0.15),
         0 0 80px rgba(0, 229, 255, 0.1),
         0 24px 64px rgba(0, 0, 0, 0.7);
-      width: 100%;
+      /* Grow to fill available space but never overflow */
+      flex: 1 1 auto;
+      min-height: 0;
       aspect-ratio: 1;
+      width: auto;
+      max-width: 100%;
+      align-self: center;
+      touch-action: none;
     }
 
     canvas {
@@ -123,6 +137,7 @@
       width: 100%;
       height: 100%;
       image-rendering: pixelated;
+      touch-action: none;
     }
 
     /* Overlay screens */
@@ -133,11 +148,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
-      background: rgba(18, 0, 58, 0.88);
+      gap: 16px;
+      padding: 20px 16px;
+      background: rgba(18, 0, 58, 0.92);
       backdrop-filter: blur(10px);
       transition: opacity 0.3s ease;
       border-radius: 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .overlay.hidden {
@@ -244,7 +262,9 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
-      margin-top: 4px;
+      flex-shrink: 0;
+      /* Reserve exactly the space it needs */
+      padding: 4px 0;
     }
 
     .dpad-row {
@@ -253,25 +273,36 @@
     }
 
     .dpad-btn {
-      width: 52px;
-      height: 52px;
+      width: 68px;
+      height: 68px;
       background: rgba(255, 61, 255, 0.1);
-      border: 1px solid rgba(255, 61, 255, 0.35);
-      border-radius: 10px;
-      color: rgba(255, 220, 60, 0.95);
+      border: 1.5px solid rgba(255, 61, 255, 0.4);
+      border-radius: 14px;
+      color: rgba(255, 220, 60, 1);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.3rem;
-      transition: background 0.1s ease, transform 0.1s ease;
+      font-size: 1.6rem;
+      line-height: 1;
+      /* Faster than click on mobile */
+      touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
+      transition: background 0.08s ease, transform 0.08s ease, box-shadow 0.08s ease;
     }
 
-    .dpad-btn:active {
-      background: rgba(255, 61, 255, 0.28);
-      transform: scale(0.92);
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      background: rgba(255, 61, 255, 0.32);
+      transform: scale(0.88);
+      box-shadow: 0 0 18px rgba(255, 61, 255, 0.5);
+    }
+
+    /* Spacer where the missing d-pad corner cell would be */
+    .dpad-spacer {
+      width: 68px;
+      height: 68px;
     }
 
     /* Name input */
@@ -340,29 +371,30 @@
       letter-spacing: 1px;
     }
 
-    @media (max-width: 540px) {
-      .title {
-        font-size: 1.3rem;
-      }
-      .score-box {
-        min-width: 68px;
-        padding: 5px 12px;
-      }
-      .dpad {
-        display: flex;
-      }
-      .controls {
-        display: none;
-      }
+    /* Show d-pad on touch devices and small screens */
+    @media (pointer: coarse), (max-width: 600px) {
+      .dpad { display: flex; }
+      .controls { display: none; }
     }
 
-    @media (pointer: coarse) {
-      .dpad {
-        display: flex;
-      }
-      .controls {
-        display: none;
-      }
+    @media (max-width: 600px) {
+      .game-wrapper { gap: 8px; padding: 8px; }
+      .title { font-size: 1.2rem; letter-spacing: 2px; }
+      .score-box { min-width: 62px; padding: 4px 10px; }
+      .score-value { font-size: 1.2rem; }
+      .score-label { font-size: 0.55rem; }
+      .overlay-title { font-size: 1.8rem; letter-spacing: 2px; }
+      .overlay { gap: 12px; padding: 16px 12px; }
+      .btn { padding: 10px 28px; font-size: 0.85rem; }
+      .leaderboard { width: 95%; }
+      .name-input { width: 190px; font-size: 0.9rem; }
+    }
+
+    /* Very small screens — ensure dpad still fits */
+    @media (max-height: 650px) and (pointer: coarse) {
+      .dpad-btn { width: 58px; height: 58px; font-size: 1.4rem; }
+      .dpad-spacer { width: 58px; height: 58px; }
+      .game-wrapper { gap: 6px; padding: 6px; }
     }
   </style>
 </head>
@@ -429,15 +461,17 @@
       <span class="key">P</span> pause
     </div>
 
-    <!-- Mobile D-pad -->
-    <div class="dpad">
+    <!-- Mobile D-pad (proper cross layout) -->
+    <div class="dpad" id="dpad">
       <div class="dpad-row">
-        <button class="dpad-btn" data-dir="UP">↑</button>
+        <div class="dpad-spacer"></div>
+        <button class="dpad-btn" data-dir="UP">&#8679;</button>
+        <div class="dpad-spacer"></div>
       </div>
       <div class="dpad-row">
-        <button class="dpad-btn" data-dir="LEFT">←</button>
-        <button class="dpad-btn" data-dir="DOWN">↓</button>
-        <button class="dpad-btn" data-dir="RIGHT">→</button>
+        <button class="dpad-btn" data-dir="LEFT">&#8678;</button>
+        <button class="dpad-btn" data-dir="DOWN">&#8681;</button>
+        <button class="dpad-btn" data-dir="RIGHT">&#8680;</button>
       </div>
     </div>
 
@@ -765,14 +799,20 @@
     });
 
     document.querySelectorAll('.dpad-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      function handleDpad(e) {
+        e.preventDefault();
         const wanted = btn.dataset.dir;
         if (!running) return;
         if (OPPOSITES[wanted] !== dirName(dir)) {
           nextDir = {...DIR[wanted]};
           playMove();
         }
-      });
+        // Visual press feedback
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 120);
+      }
+      btn.addEventListener('touchstart', handleDpad, { passive: false });
+      btn.addEventListener('click', handleDpad);
     });
 
     function dirName(d) {
@@ -811,21 +851,29 @@
 
     // ─── Touch swipe ─────────────────────────────────────────────────────────
     let touchStart = null;
+
     canvas.addEventListener('touchstart', e => {
+      e.preventDefault(); // stop page scroll while playing
       touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    }, { passive: true });
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault(); // block scroll on canvas drag
+    }, { passive: false });
 
     canvas.addEventListener('touchend', e => {
+      e.preventDefault();
       if (!touchStart || !running) return;
       const dx = e.changedTouches[0].clientX - touchStart.x;
       const dy = e.changedTouches[0].clientY - touchStart.y;
       const absDx = Math.abs(dx), absDy = Math.abs(dy);
-      if (Math.max(absDx, absDy) < 15) return;
-      let wanted;
-      if (absDx > absDy) wanted = dx > 0 ? 'RIGHT' : 'LEFT';
-      else                wanted = dy > 0 ? 'DOWN'  : 'UP';
+      if (Math.max(absDx, absDy) < 12) return; // lower threshold = more responsive
+      const wanted = absDx > absDy
+        ? (dx > 0 ? 'RIGHT' : 'LEFT')
+        : (dy > 0 ? 'DOWN'  : 'UP');
       if (OPPOSITES[wanted] !== dirName(dir)) { nextDir = {...DIR[wanted]}; playMove(); }
-    }, { passive: true });
+      touchStart = null;
+    }, { passive: false });
 
     // ─── Sound ───────────────────────────────────────────────────────────────
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
